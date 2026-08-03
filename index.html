@@ -69,7 +69,25 @@
       <div class="floorplan-layout">
         <!-- Palette Sidebar -->
         <aside class="floorplan-palette glass-card">
-          <div class="palette-category-title">Office Furniture</div>
+          <div class="palette-category-title">Room Dimensions</div>
+          <div style="display:flex; flex-direction:column; gap:0.75rem; margin-bottom:1.25rem;">
+            <div class="form-group">
+              <label class="form-label" style="font-size:0.78rem;">
+                <span>Room Width (m)</span>
+                <span id="valRoomWidthText" style="color:var(--accent-secondary); font-weight:700;">3.8 m</span>
+              </label>
+              <input type="range" class="form-range" id="inputRoomWidth" min="2.5" max="8.0" step="0.1" value="3.8">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="font-size:0.78rem;">
+                <span>Room Depth (m)</span>
+                <span id="valRoomHeightText" style="color:var(--accent-secondary); font-weight:700;">3.2 m</span>
+              </label>
+              <input type="range" class="form-range" id="inputRoomHeight" min="2.0" max="7.0" step="0.1" value="3.2">
+            </div>
+          </div>
+
+          <div class="palette-category-title">Office Furniture & Fixtures</div>
           <div class="palette-grid">
             <div class="palette-item" data-type="desk" data-label="Standing Desk" data-w="1.6" data-h="0.8" data-color="#d4a373">
               <span class="palette-item-icon">🖥️</span>
@@ -83,25 +101,34 @@
               <span class="palette-item-icon">🐶</span>
               <span class="palette-item-label">Dog Bed</span>
             </div>
-            <div class="palette-item" data-type="shelving" data-label="Bookshelf" data-w="0.9" data-h="0.4" data-color="#f59e0b">
-              <span class="palette-item-icon">📚</span>
-              <span class="palette-item-label">Bookshelf</span>
-            </div>
-            <div class="palette-item" data-type="plant" data-label="Plant / Acoustic Panel" data-w="0.45" data-h="0.45" data-color="#34d399">
-              <span class="palette-item-icon">🪴</span>
-              <span class="palette-item-label">Plant</span>
+            <div class="palette-item" data-type="door" data-label="Entry Door" data-w="0.8" data-h="0.15" data-color="#f59e0b">
+              <span class="palette-item-icon">🚪</span>
+              <span class="palette-item-label">Door</span>
             </div>
             <div class="palette-item" data-type="window" data-label="Window" data-w="1.2" data-h="0.15" data-color="#06b6d4">
               <span class="palette-item-icon">🪟</span>
               <span class="palette-item-label">Window</span>
             </div>
+            <div class="palette-item" data-type="shelving" data-label="Bookshelf" data-w="0.9" data-h="0.4" data-color="#f59e0b">
+              <span class="palette-item-icon">📚</span>
+              <span class="palette-item-label">Bookshelf</span>
+            </div>
           </div>
 
           <div style="margin-top:1.25rem;">
-            <div class="palette-category-title">Selected Element</div>
-            <div style="display:flex; gap:0.5rem; margin-top:0.5rem;">
+            <div class="palette-category-title">Selected Fixture / Item</div>
+            <div style="display:flex; gap:0.4rem; margin-top:0.4rem;">
               <button class="btn-secondary" id="btnRotateItem" style="flex:1;">🔄 Rotate</button>
               <button class="btn-secondary" id="btnDeleteItem" style="color:var(--accent-rose);">🗑️ Delete</button>
+            </div>
+            <div style="margin-top:0.6rem;">
+              <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; margin-bottom:0.35rem;">Snap Door/Window to Wall:</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.35rem;">
+                <button class="btn-secondary btn-wall-snap" data-wall="top" style="font-size:0.75rem; padding:0.35rem;">⬆️ Top Wall</button>
+                <button class="btn-secondary btn-wall-snap" data-wall="bottom" style="font-size:0.75rem; padding:0.35rem;">⬇️ Bottom</button>
+                <button class="btn-secondary btn-wall-snap" data-wall="left" style="font-size:0.75rem; padding:0.35rem;">⬅️ Left Wall</button>
+                <button class="btn-secondary btn-wall-snap" data-wall="right" style="font-size:0.75rem; padding:0.35rem;">➡️ Right Wall</button>
+              </div>
             </div>
           </div>
         </aside>

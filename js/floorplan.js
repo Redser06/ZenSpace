@@ -84,6 +84,47 @@ export class FloorplanEditor {
     this.notifyChange();
   }
 
+  setRoomDimensions(width, height) {
+    this.roomWidthM = Math.max(2.0, Math.min(10.0, parseFloat(width) || 3.8));
+    this.roomHeightM = Math.max(2.0, Math.min(10.0, parseFloat(height) || 3.2));
+
+    // Clamp existing items to stay inside new boundaries
+    this.items.forEach(item => {
+      item.x = Math.max(0, Math.min(this.roomWidthM - item.w, item.x));
+      item.y = Math.max(0, Math.min(this.roomHeightM - item.h, item.y));
+    });
+
+    this.initCanvas();
+    this.render();
+    this.notifyChange();
+  }
+
+  attachSelectedToWall(wall) {
+    if (!this.selectedItem) return;
+    const item = this.selectedItem;
+
+    if (wall === 'top') {
+      item.x = Math.min(this.roomWidthM - item.w, Math.max(0, (this.roomWidthM - item.w) / 2));
+      item.y = 0;
+      if (item.w < item.h) { const tmp = item.w; item.w = item.h; item.h = tmp; }
+    } else if (wall === 'bottom') {
+      item.x = Math.min(this.roomWidthM - item.w, Math.max(0, (this.roomWidthM - item.w) / 2));
+      item.y = this.roomHeightM - item.h;
+      if (item.w < item.h) { const tmp = item.w; item.w = item.h; item.h = tmp; }
+    } else if (wall === 'left') {
+      item.x = 0;
+      item.y = Math.min(this.roomHeightM - item.h, Math.max(0, (this.roomHeightM - item.h) / 2));
+      if (item.w > item.h) { const tmp = item.w; item.w = item.h; item.h = tmp; }
+    } else if (wall === 'right') {
+      item.x = this.roomWidthM - item.w;
+      item.y = Math.min(this.roomHeightM - item.h, Math.max(0, (this.roomHeightM - item.h) / 2));
+      if (item.w > item.h) { const tmp = item.w; item.w = item.h; item.h = tmp; }
+    }
+
+    this.render();
+    this.notifyChange();
+  }
+
   onMouseMove(e) {
     if (!this.isDragging || !this.selectedItem) return;
     const pos = this.getMousePos(e);
@@ -95,77 +136,28 @@ export class FloorplanEditor {
     newX = Math.round(newX / gridSize) * gridSize;
     newY = Math.round(newY / gridSize) * gridSize;
 
+    // Wall-snapping for doors and windows
+    if (this.selectedItem.type === 'door' || this.selectedItem.type === 'window') {
+      const snapThreshold = 0.35; // meters near wall
+      if (newY <= snapThreshold) {
+        newY = 0; // Top wall
+      } else if (newY >= this.roomHeightM - this.selectedItem.h - snapThreshold) {
+        newY = this.roomHeightM - this.selectedItem.h; // Bottom wall
+      } else if (newX <= snapThreshold) {
+        newX = 0; // Left wall
+      } else if (newX >= this.roomWidthM - this.selectedItem.w - snapThreshold) {
+        newX = this.roomWidthM - this.selectedItem.w; // Right wall
+      }
+    }
+
     // Clamp inside room walls
-    newX = Math.max(0.1, Math.min(this.roomWidthM - this.selectedItem.w - 0.1, newX));
-    newY = Math.max(0.1, Math.min(this.roomHeightM - this.selectedItem.h - 0.1, newY));
+    newX = Math.max(0, Math.min(this.roomWidthM - this.selectedItem.w, newX));
+    newY = Math.max(0, Math.min(this.roomHeightM - this.selectedItem.h, newY));
 
     this.selectedItem.x = newX;
     this.selectedItem.y = newY;
     this.render();
     this.notifyChange();
-  }
-
-  onMouseUp() {
-    this.isDragging = false;
-  }
-
-  addItem(type, label, w = 0.8, h = 0.6, color = '#a855f7') {
-    const newItem = {
-      id: `item-${Date.now()}`,
-      type,
-      label,
-      x: 1.0,
-      y: 1.0,
-      w,
-      h,
-      color,
-      rotation: 0
-    };
-    this.items.push(newItem);
-    this.selectedItem = newItem;
-    this.render();
-    this.notifyChange();
-  }
-
-  rotateSelected() {
-    if (!this.selectedItem) return;
-    const temp = this.selectedItem.w;
-    this.selectedItem.w = this.selectedItem.h;
-    this.selectedItem.h = temp;
-    this.render();
-    this.notifyChange();
-  }
-
-  deleteSelected() {
-    if (!this.selectedItem) return;
-    this.items = this.items.filter(i => i.id !== this.selectedItem.id);
-    this.selectedItem = null;
-    this.render();
-    this.notifyChange();
-  }
-
-  calculateClearances() {
-    const desk = this.items.find(i => i.type === 'desk');
-    const chair = this.items.find(i => i.type === 'chair');
-    const dogbed = this.items.find(i => i.type === 'dogbed');
-
-    let chairClearance = 0.9; // meters behind desk
-    let dogDistance = 1.2;
-
-    if (desk && chair) {
-      chairClearance = Math.max(0, (chair.y - (desk.y + desk.h))).toFixed(2);
-    }
-    if (desk && dogbed) {
-      const dx = (desk.x + desk.w / 2) - (dogbed.x + dogbed.w / 2);
-      const dy = (desk.y + desk.h / 2) - (dogbed.y + dogbed.h / 2);
-      dogDistance = Math.sqrt(dx * dx + dy * dy).toFixed(2);
-    }
-
-    return {
-      chairClearance: parseFloat(chairClearance),
-      dogDistance: parseFloat(dogDistance),
-      roomArea: (this.roomWidthM * this.roomHeightM).toFixed(1)
-    };
   }
 
   render() {
@@ -243,13 +235,34 @@ export class FloorplanEditor {
       const iw = item.w * this.scale;
       const ih = item.h * this.scale;
 
-      // Item Body
       this.ctx.fillStyle = isSel ? 'rgba(168, 85, 247, 0.4)' : item.color + '33';
       this.ctx.strokeStyle = isSel ? '#06b6d4' : item.color;
       this.ctx.lineWidth = isSel ? 3 : 2;
 
       this.ctx.fillRect(ix, iy, iw, ih);
       this.ctx.strokeRect(ix, iy, iw, ih);
+
+      // Architectural elements: Door swing arc & Window frame lines
+      if (item.type === 'door') {
+        this.ctx.strokeStyle = '#f59e0b';
+        this.ctx.setLineDash([3, 3]);
+        this.ctx.beginPath();
+        this.ctx.arc(ix, iy + ih, Math.max(iw, ih), -Math.PI / 2, 0);
+        this.ctx.stroke();
+        this.ctx.setLineDash([]);
+      } else if (item.type === 'window') {
+        this.ctx.strokeStyle = '#06b6d4';
+        this.ctx.lineWidth = 1;
+        this.ctx.beginPath();
+        if (iw > ih) {
+          this.ctx.moveTo(ix, iy + ih / 2);
+          this.ctx.lineTo(ix + iw, iy + ih / 2);
+        } else {
+          this.ctx.moveTo(ix + iw / 2, iy);
+          this.ctx.lineTo(ix + iw / 2, iy + ih);
+        }
+        this.ctx.stroke();
+      }
 
       // Icon & Label inside item
       this.ctx.fillStyle = '#ffffff';
@@ -261,13 +274,13 @@ export class FloorplanEditor {
 
     // 5. Dimension Markers
     this.ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-    this.ctx.font = '11px sans-serif';
+    this.ctx.font = '600 12px "Plus Jakarta Sans"';
     this.ctx.textAlign = 'center';
-    this.ctx.fillText(`${this.roomWidthM}m`, this.originX + (this.roomWidthM * this.scale) / 2, this.originY - 10);
+    this.ctx.fillText(`${this.roomWidthM.toFixed(1)}m (Width)`, this.originX + (this.roomWidthM * this.scale) / 2, this.originY - 12);
     this.ctx.save();
-    this.ctx.translate(this.originX - 12, this.originY + (this.roomHeightM * this.scale) / 2);
+    this.ctx.translate(this.originX - 14, this.originY + (this.roomHeightM * this.scale) / 2);
     this.ctx.rotate(-Math.PI / 2);
-    this.ctx.fillText(`${this.roomHeightM}m`, 0, 0);
+    this.ctx.fillText(`${this.roomHeightM.toFixed(1)}m (Depth)`, 0, 0);
     this.ctx.restore();
   }
 

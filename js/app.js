@@ -91,6 +91,36 @@ class ZenSpaceApp {
       this.persist();
     });
 
+    // Room dimension sliders
+    const widthInput = document.getElementById('inputRoomWidth');
+    const heightInput = document.getElementById('inputRoomHeight');
+    const widthText = document.getElementById('valRoomWidthText');
+    const heightText = document.getElementById('valRoomHeightText');
+
+    if (this.state.floorplan) {
+      if (widthInput) widthInput.value = this.state.floorplan.roomWidth || 3.8;
+      if (heightInput) heightInput.value = this.state.floorplan.roomHeight || 3.2;
+      if (widthText) widthText.textContent = `${widthInput.value} m`;
+      if (heightText) heightText.textContent = `${heightInput.value} m`;
+      this.floorplan.setRoomDimensions(widthInput.value, heightInput.value);
+    }
+
+    if (widthInput) {
+      widthInput.addEventListener('input', (e) => {
+        const val = e.target.value;
+        if (widthText) widthText.textContent = `${val} m`;
+        this.floorplan.setRoomDimensions(val, heightInput.value);
+      });
+    }
+
+    if (heightInput) {
+      heightInput.addEventListener('input', (e) => {
+        const val = e.target.value;
+        if (heightText) heightText.textContent = `${val} m`;
+        this.floorplan.setRoomDimensions(widthInput.value, val);
+      });
+    }
+
     // Floorplan palette button listeners
     document.querySelectorAll('.palette-item').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -105,6 +135,14 @@ class ZenSpaceApp {
 
     document.getElementById('btnRotateItem')?.addEventListener('click', () => this.floorplan.rotateSelected());
     document.getElementById('btnDeleteItem')?.addEventListener('click', () => this.floorplan.deleteSelected());
+
+    // Wall snap buttons
+    document.querySelectorAll('.btn-wall-snap').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const wall = btn.getAttribute('data-wall');
+        this.floorplan.attachSelectedToWall(wall);
+      });
+    });
   }
 
   initErgonomics() {
