@@ -5,7 +5,6 @@ import { FloorplanEditor } from './floorplan.js';
 import { ErgonomicsCalculator } from './ergonomics.js';
 import { CableRouter } from './cable-router.js';
 import { EquipmentTracker } from './equipment.js';
-import { MoodboardManager } from './moodboard.js';
 
 class ZenSpaceApp {
   constructor() {
@@ -14,16 +13,12 @@ class ZenSpaceApp {
     this.ergonomics = null;
     this.cableRouter = null;
     this.equipmentTracker = null;
-    this.moodboard = null;
   }
 
   async init() {
     // 1. Fetch JSON Presets
     const presetsRes = await fetch('./data/presets.json');
     const presets = await presetsRes.json();
-
-    const booksRes = await fetch('./data/books.json');
-    const books = await booksRes.json();
 
     // 2. Load LocalStorage or Default State
     const savedData = StorageManager.loadData();
@@ -42,87 +37,104 @@ class ZenSpaceApp {
     this.initErgonomics();
     this.initCableRouter();
     this.initEquipment();
-    this.initMoodboard(presets.themes);
-    this.renderBooks(books);
 
     // 5. Bind Header & Lovable Export Actions
     this.bindExportModal();
 
-    console.log('ZenSpace Application Ready!');
+    console.log('ZenSpace 2.4 Pro Studio Application Ready!');
   }
 
   bindTabs() {
-    const tabs = document.querySelectorAll('.tab-btn');
+    const desktopTabs = document.querySelectorAll('.nav-item[data-tab]');
+    const mobileTabs = document.querySelectorAll('.mobile-nav-item[data-tab]');
     const contents = document.querySelectorAll('.tab-content');
 
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        const target = tab.getAttribute('data-tab');
-
-        tabs.forEach(t => t.classList.remove('active'));
-        contents.forEach(c => c.classList.remove('active'));
-
-        tab.classList.add('active');
-        const activeContent = document.getElementById(`tab-${target}`);
-        if (activeContent) activeContent.classList.add('active');
-
-        // Re-render canvases if switching to floorplan or ergonomics
-        if (target === 'floorplan' && this.floorplan) {
-          setTimeout(() => {
-            this.floorplan.initCanvas();
-            this.floorplan.render();
-          }, 50);
-        } else if (target === 'ergonomics' && this.ergonomics) {
-          setTimeout(() => {
-            this.ergonomics.recalculate();
-          }, 50);
+    const switchTab = (target) => {
+      // Update Desktop Nav Active States
+      desktopTabs.forEach(t => {
+        if (t.getAttribute('data-tab') === target) {
+          t.className = "nav-item active flex items-center gap-md px-md py-sm rounded-lg bg-primary-container text-on-primary-container transition-all duration-200 w-full text-left";
+        } else {
+          t.className = "nav-item flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-all duration-200 w-full text-left";
         }
       });
+
+      // Update Mobile Nav Active States
+      mobileTabs.forEach(t => {
+        if (t.getAttribute('data-tab') === target) {
+          t.className = "mobile-nav-item active flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-xl px-xs py-1 scale-95 transition-all duration-300";
+        } else {
+          t.className = "mobile-nav-item flex flex-col items-center justify-center text-on-surface-variant opacity-70 hover:opacity-100 scale-95 transition-all duration-300";
+        }
+      });
+
+      // Toggle Active Tab Content Section
+      contents.forEach(c => {
+        if (c.id === `tab-${target}`) {
+          c.classList.add('active');
+        } else {
+          c.classList.remove('active');
+        }
+      });
+
+      // Re-render Canvases when visible
+      if (target === 'floorplan' && this.floorplan) {
+        setTimeout(() => {
+          this.floorplan.initCanvas();
+          this.floorplan.render();
+        }, 60);
+      } else if (target === 'ergonomics' && this.ergonomics) {
+        setTimeout(() => {
+          this.ergonomics.recalculate();
+        }, 60);
+      }
+    };
+
+    desktopTabs.forEach(tab => {
+      tab.addEventListener('click', () => switchTab(tab.getAttribute('data-tab')));
+    });
+
+    mobileTabs.forEach(tab => {
+      tab.addEventListener('click', () => switchTab(tab.getAttribute('data-tab')));
     });
   }
 
   initFloorplan() {
     this.floorplan = new FloorplanEditor('floorplanCanvas', (metrics, items) => {
-      document.getElementById('metricChairClearance').textContent = `${metrics.chairClearance} m`;
-      document.getElementById('metricDogDistance').textContent = `${metrics.dogDistance} m`;
-      document.getElementById('metricRoomArea').textContent = `${metrics.roomArea} m²`;
+      const chairEl = document.getElementById('metricChairClearance');
+      const dogEl = document.getElementById('metricDogDistance');
+
+      if (chairEl) chairEl.textContent = `${metrics.chairClearance} m`;
+      if (dogEl) dogEl.textContent = `${metrics.dogDistance} m`;
 
       this.state.floorplan = this.floorplan.getData();
       this.persist();
     });
 
-    // Room dimension sliders
+    // Room dimension inputs
     const widthInput = document.getElementById('inputRoomWidth');
     const heightInput = document.getElementById('inputRoomHeight');
-    const widthText = document.getElementById('valRoomWidthText');
-    const heightText = document.getElementById('valRoomHeightText');
 
     if (this.state.floorplan) {
       if (widthInput) widthInput.value = this.state.floorplan.roomWidth || 3.8;
       if (heightInput) heightInput.value = this.state.floorplan.roomHeight || 3.2;
-      if (widthText) widthText.textContent = `${widthInput.value} m`;
-      if (heightText) heightText.textContent = `${heightInput.value} m`;
-      this.floorplan.setRoomDimensions(widthInput.value, heightInput.value);
+      this.floorplan.setRoomDimensions(widthInput ? widthInput.value : 3.8, heightInput ? heightInput.value : 3.2);
     }
 
     if (widthInput) {
       widthInput.addEventListener('input', (e) => {
-        const val = e.target.value;
-        if (widthText) widthText.textContent = `${val} m`;
-        this.floorplan.setRoomDimensions(val, heightInput.value);
+        this.floorplan.setRoomDimensions(e.target.value, heightInput ? heightInput.value : 3.2);
       });
     }
 
     if (heightInput) {
       heightInput.addEventListener('input', (e) => {
-        const val = e.target.value;
-        if (heightText) heightText.textContent = `${val} m`;
-        this.floorplan.setRoomDimensions(widthInput.value, val);
+        this.floorplan.setRoomDimensions(widthInput ? widthInput.value : 3.8, e.target.value);
       });
     }
 
-    // Floorplan palette button listeners
-    document.querySelectorAll('.palette-item').forEach(btn => {
+    // Palette item add buttons
+    document.querySelectorAll('.palette-add-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const type = btn.getAttribute('data-type');
         const label = btn.getAttribute('data-label');
@@ -163,36 +175,6 @@ class ZenSpaceApp {
     });
   }
 
-  initMoodboard(themes) {
-    this.moodboard = new MoodboardManager(themes, this.state.theme, (theme) => {
-      this.state.theme = theme.id;
-      this.persist();
-    });
-  }
-
-  renderBooks(books) {
-    const container = document.getElementById('booksGridContainer');
-    if (!container) return;
-
-    container.innerHTML = '';
-    books.forEach(book => {
-      const card = document.createElement('div');
-      card.className = 'book-card';
-      card.innerHTML = `
-        <div class="book-cover" style="background:${book.coverBg};">
-          <span class="book-tag">${book.tag}</span>
-          <div style="font-size:0.75rem; font-weight:700;">★ ${book.rating} / 5.0</div>
-        </div>
-        <div class="book-body">
-          <h4 class="book-title">${book.title}</h4>
-          <div class="book-author">${book.author}</div>
-          <p class="book-summary">${book.summary}</p>
-        </div>
-      `;
-      container.appendChild(card);
-    });
-  }
-
   bindExportModal() {
     const exportBtn = document.getElementById('btnExportLovable');
     const modal = document.getElementById('lovableModalOverlay');
@@ -202,7 +184,6 @@ class ZenSpaceApp {
 
     if (exportBtn) {
       exportBtn.addEventListener('click', () => {
-        // Collect full app state
         this.state.floorplan = this.floorplan.getData();
         this.state.ergonomics = this.ergonomics.getData();
         const exportJson = StorageManager.exportLovableSchema(this.state);

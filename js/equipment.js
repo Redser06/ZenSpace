@@ -8,7 +8,7 @@ export class EquipmentTracker {
   }
 
   initUI() {
-    this.renderTable();
+    this.renderCards();
     this.bindEvents();
   }
 
@@ -24,11 +24,11 @@ export class EquipmentTracker {
     }
   }
 
-  renderTable() {
-    const tbody = document.getElementById('eqTableBody');
-    if (!tbody) return;
+  renderCards() {
+    const container = document.getElementById('eqCardsGrid');
+    if (!container) return;
 
-    tbody.innerHTML = '';
+    container.innerHTML = '';
 
     let totalCost = 0;
     let totalPower = 0;
@@ -39,45 +39,74 @@ export class EquipmentTracker {
       totalPower += Number(item.powerDraw || 0);
       totalCables += (item.cablesNeeded ? item.cablesNeeded.length : 0);
 
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><strong>${item.name}</strong></td>
-        <td><span class="badge badge-purple">${item.category}</span></td>
-        <td>${item.mount || 'Desktop'}</td>
-        <td>${item.powerDraw ? item.powerDraw + ' W' : '0 W'}</td>
-        <td>${item.cablesNeeded ? item.cablesNeeded.map(c => `<span class="badge badge-cyan" style="font-size:0.7rem;">${c}</span>`).join(' ') : 'None'}</td>
-        <td><strong>$${item.cost}</strong></td>
-        <td>
-          <span class="badge ${item.status === 'Owned' ? 'badge-emerald' : 'badge-amber'}">${item.status}</span>
-        </td>
-        <td>
-          <button class="btn-secondary btn-delete-gear" data-id="${item.id}" style="padding:0.25rem 0.6rem; font-size:0.75rem; color:var(--accent-rose);">Delete</button>
-        </td>
+      const article = document.createElement('article');
+      article.className = 'glass-panel rounded-xl overflow-hidden glow-hover transition-all duration-300 group flex flex-col p-md';
+      article.innerHTML = `
+        <div class="flex justify-between items-start mb-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h4 class="font-headline-sm text-headline-sm text-on-surface">${item.name}</h4>
+              <span class="px-2 py-0.5 rounded text-[10px] font-label-caps uppercase ${item.status === 'Owned' ? 'bg-secondary/20 text-secondary border border-secondary/30' : 'bg-tertiary-container/20 text-tertiary border border-tertiary/30'}">${item.status}</span>
+            </div>
+            <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">${item.category} • ${item.mount || 'Desktop'}</p>
+          </div>
+          <span class="font-metric-display text-metric-display text-primary">$${item.cost}</span>
+        </div>
+
+        <div class="mt-4 pt-sm border-t border-outline-variant/20 flex justify-between items-center">
+          <div class="flex gap-2">
+            <div class="bg-surface-container px-2.5 py-1 rounded text-[11px] text-on-surface-variant flex items-center gap-1 border border-outline-variant/20">
+              <span class="material-symbols-outlined text-[14px]">power</span> ${item.powerDraw || 0}W Power
+            </div>
+            <div class="bg-surface-container px-2.5 py-1 rounded text-[11px] text-on-surface-variant flex items-center gap-1 border border-outline-variant/20">
+              <span class="material-symbols-outlined text-[14px]">cable</span> ${item.cablesNeeded ? item.cablesNeeded.length : 0} Cables
+            </div>
+          </div>
+
+          <button class="btn-delete-gear p-1 text-outline hover:text-error transition-colors" data-id="${item.id}" title="Delete Item">
+            <span class="material-symbols-outlined text-[18px]">delete</span>
+          </button>
+        </div>
       `;
-      tbody.appendChild(tr);
+
+      container.appendChild(article);
     });
 
+    // Add New Gear Card Button
+    const addCard = document.createElement('article');
+    addCard.className = 'glass-panel rounded-xl overflow-hidden border-dashed border-2 border-outline-variant/50 hover:border-primary/50 transition-all duration-300 flex flex-col items-center justify-center p-md min-h-[140px] cursor-pointer group bg-surface-container-low/30 hover:bg-surface-container/50';
+    addCard.innerHTML = `
+      <div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center mb-2 group-hover:scale-110 transition-transform group-hover:bg-primary-container group-hover:text-on-primary-container text-on-surface-variant">
+        <span class="material-symbols-outlined text-xl">add</span>
+      </div>
+      <h4 class="font-headline-sm text-headline-sm text-on-surface-variant group-hover:text-on-surface transition-colors text-sm">Log New Equipment</h4>
+    `;
+    addCard.addEventListener('click', () => this.showAddModal());
+    container.appendChild(addCard);
+
     // Delete button bindings
-    tbody.querySelectorAll('.btn-delete-gear').forEach(btn => {
+    container.querySelectorAll('.btn-delete-gear').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        const id = e.target.getAttribute('data-id');
+        const id = btn.getAttribute('data-id');
         this.deleteGear(id);
       });
     });
 
-    // Update summary cards
+    // Update summary cards & dashboard device count
     const totalCostEl = document.getElementById('summaryTotalCost');
     const totalPowerEl = document.getElementById('summaryTotalPower');
     const totalCablesEl = document.getElementById('summaryTotalCables');
+    const dashDeviceCount = document.getElementById('dashDeviceCount');
 
     if (totalCostEl) totalCostEl.textContent = `$${totalCost.toLocaleString()}`;
-    if (totalPowerEl) totalPowerEl.textContent = `${totalPower} Watts`;
-    if (totalCablesEl) totalCablesEl.textContent = `${totalCables} Cables`;
+    if (totalPowerEl) totalPowerEl.textContent = `${totalPower} W`;
+    if (totalCablesEl) totalCablesEl.textContent = `${totalCables} Connections`;
+    if (dashDeviceCount) dashDeviceCount.textContent = `${this.equipment.length}`;
   }
 
   deleteGear(id) {
     this.equipment = this.equipment.filter(item => item.id !== id);
-    this.renderTable();
+    this.renderCards();
     if (this.onUpdateCallback) this.onUpdateCallback(this.equipment);
   }
 
@@ -96,7 +125,6 @@ export class EquipmentTracker {
     const category = document.getElementById('gearInputCategory')?.value || 'General';
     const cost = parseFloat(document.getElementById('gearInputCost')?.value) || 0;
     const power = parseInt(document.getElementById('gearInputPower')?.value) || 0;
-    const mount = document.getElementById('gearInputMount')?.value || 'Desktop';
     const status = document.getElementById('gearInputStatus')?.value || 'To Buy';
 
     const newItem = {
@@ -105,13 +133,13 @@ export class EquipmentTracker {
       category,
       cost,
       powerDraw: power,
-      mount,
+      mount: 'Desk / Arm',
       status,
       cablesNeeded: ["Power Cable"]
     };
 
     this.equipment.push(newItem);
-    this.renderTable();
+    this.renderCards();
     this.hideAddModal();
     if (this.onUpdateCallback) this.onUpdateCallback(this.equipment);
   }
