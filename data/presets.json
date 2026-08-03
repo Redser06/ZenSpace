@@ -1,0 +1,101 @@
+{
+  "themes": [
+    {
+      "id": "walnut-minimalist",
+      "name": "Walnut & Matte Black",
+      "accent": "#d4a373",
+      "bg": "#121214",
+      "cardBg": "rgba(255, 255, 255, 0.05)",
+      "deskFinish": "Solid American Walnut",
+      "description": "Warm organic wood tones balanced with stealth matte black hardware and soft amber accent lighting."
+    },
+    {
+      "id": "nordic-oak",
+      "name": "Biophilic Nordic Oak",
+      "accent": "#52b788",
+      "bg": "#131916",
+      "cardBg": "rgba(255, 255, 255, 0.05)",
+      "deskFinish": "Natural White Oak",
+      "description": "Light natural wood, acoustic felt wall panels, vibrant indoor plants, and natural daylighting."
+    },
+    {
+      "id": "cyber-slate",
+      "name": "Industrial Slate & Cyber",
+      "accent": "#00b4d8",
+      "bg": "#0b0e14",
+      "cardBg": "rgba(255, 255, 255, 0.05)",
+      "deskFinish": "Carbon Fiber & Anodized Steel",
+      "description": "High-tech minimalist setup with cable raceways, dual monitor arms, and addressable bias lighting."
+    }
+  ],
+  "defaultEquipment": [
+    {
+      "id": "eq-1",
+      "name": "Ultrawide Curved Monitor (34\")",
+      "category": "Display",
+      "powerDraw": 65,
+      "cablesNeeded": ["DisplayPort 1.4 (2m)", "Power Cable (C13)", "USB-B Uplink"],
+      "cost": 550,
+      "status": "Owned",
+      "mount": "Gas Spring Monitor Arm"
+    },
+    {
+      "id": "eq-2",
+      "name": "Workstation Laptop & Thunderbolt Dock",
+      "category": "Computing",
+      "powerDraw": 120,
+      "cablesNeeded": ["USB-C 100W Power", "Thunderbolt 4 Cable (0.8m)", "Ethernet Cat6"],
+      "cost": 220,
+      "status": "Owned",
+      "mount": "Under-desk Laptop Mount"
+    },
+    {
+      "id": "eq-3",
+      "name": "4K Webcam & Key Light",
+      "category": "A/V & Lighting",
+      "powerDraw": 25,
+      "cablesNeeded": ["USB-C to USB-A (1.5m)", "12V DC Power Adapter"],
+      "cost": 180,
+      "status": "To Buy",
+      "mount": "Monitor Top Mount & Desk Arm"
+    },
+    {
+      "id": "eq-4",
+      "name": "Orthopedic Memory Foam Dog Bed",
+      "category": "Pet Comfort",
+      "powerDraw": 0,
+      "cablesNeeded": [],
+      "cost": 95,
+      "status": "Owned",
+      "mount": "Under-Desk Nook / Beside Desk"
+    },
+    {
+      "id": "eq-5",
+      "name": "Heavy Duty Under-Desk Cable Tray & J-Channels",
+      "category": "Cable Management",
+      "powerDraw": 0,
+      "cablesNeeded": [],
+      "cost": 45,
+      "status": "To Buy",
+      "mount": "Under Desk Frame Screw Mount"
+    },
+    {
+      "id": "eq-6",
+      "name": "12-Outlet Surge Protector Power Strip w/ USB-C",
+      "category": "Power",
+      "powerDraw": 0,
+      "cablesNeeded": ["Heavy Duty Main Power (3m)"],
+      "cost": 38,
+      "status": "Owned",
+      "mount": "Mounted under desk"
+    }
+  ],
+  "cableChecklist": [
+    { "id": "cb-1", "task": "Mount Surge Protector Power Strip under the back beam of the desk frame.", "category": "Power Core", "completed": false },
+    { "id": "cb-2", "task": "Attach heavy-duty wire mesh or J-channel tray under desk to house power bricks.", "category": "Raceway", "completed": false },
+    { "id": "cb-3", "task": "Route monitor power & DisplayPort cables down the internal channel of the monitor arm.", "category": "Monitor Arm", "completed": false },
+    { "id": "cb-4", "task": "Consolidate desk-to-wall cables into a single braided sleeve (Power + Ethernet).", "category": "Umbilical", "completed": false },
+    { "id": "cb-5", "task": "Dog Proofing: Ensure zero cables hang lower than 40cm from desk bottom. Secure all loops with Velcro.", "category": "Pet Safety", "completed": false },
+    { "id": "cb-6", "task": "Use magnetic cable collars on desk legs to route standing desk umbilical cleanly.", "category": "Desk Leg", "completed": false }
+  ]
+}

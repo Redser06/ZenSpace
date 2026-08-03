@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZenSpace — Dog-Friendly Home Office & Renovation Planner</title>
+  <meta name="description" content="Interactive floorplan editor, ergonomics calculator, cable routing blueprint, equipment tracker, and dog nook planner for home office renovations.">
+  
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/floorplan.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">🐕</div>
+      <div>
+        <h1 class="brand-title">ZenSpace</h1>
+        <div class="brand-subtitle">Home Office Renovation & Setup Planner</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" aria-label="Main Navigation">
+      <button class="tab-btn active" data-tab="floorplan" id="tabNavFloorplan">
+        <span>📐</span> Floorplan
+      </button>
+      <button class="tab-btn" data-tab="ergonomics" id="tabNavErgonomics">
+        <span>👁️</span> Ergonomics & Cam
+      </button>
+      <button class="tab-btn" data-tab="cables" id="tabNavCables">
+        <span>🔌</span> Cable Routing
+      </button>
+      <button class="tab-btn" data-tab="equipment" id="tabNavEquipment">
+        <span>💻</span> Equipment
+      </button>
+      <button class="tab-btn" data-tab="moodboard" id="tabNavMoodboard">
+        <span>🎨</span> Mood Board
+      </button>
+      <button class="tab-btn" data-tab="books" id="tabNavBooks">
+        <span>📚</span> Books & Guides
+      </button>
+    </nav>
+
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <button class="btn-secondary" id="btnExportLovable" title="Export schema JSON for Lovable / Supabase">
+        <span>🚀</span> Export to Lovable
+      </button>
+    </div>
+  </header>
+
+  <!-- Main View Container -->
+  <main class="main-content">
+
+    <!-- TAB 1: FLOORPLAN EDITOR -->
+    <section class="tab-content active" id="tab-floorplan">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title"><span>📐</span> 2D Floorplan & Clearance Planner</h2>
+          <p class="section-subtitle">Arrange your desk, monitors, walking paths, and your dog's bed with live clearance metrics.</p>
+        </div>
+        <div class="dimension-badge" id="metricRoomArea">12.2 m² Room</div>
+      </div>
+
+      <div class="floorplan-layout">
+        <!-- Palette Sidebar -->
+        <aside class="floorplan-palette glass-card">
+          <div class="palette-category-title">Office Furniture</div>
+          <div class="palette-grid">
+            <div class="palette-item" data-type="desk" data-label="Standing Desk" data-w="1.6" data-h="0.8" data-color="#d4a373">
+              <span class="palette-item-icon">🖥️</span>
+              <span class="palette-item-label">Standing Desk</span>
+            </div>
+            <div class="palette-item" data-type="chair" data-label="Ergo Chair" data-w="0.65" data-h="0.65" data-color="#a855f7">
+              <span class="palette-item-icon">🪑</span>
+              <span class="palette-item-label">Ergo Chair</span>
+            </div>
+            <div class="palette-item" data-type="dogbed" data-label="Dog Bed Nook" data-w="0.75" data-h="0.75" data-color="#10b981">
+              <span class="palette-item-icon">🐶</span>
+              <span class="palette-item-label">Dog Bed</span>
+            </div>
+            <div class="palette-item" data-type="shelving" data-label="Bookshelf" data-w="0.9" data-h="0.4" data-color="#f59e0b">
+              <span class="palette-item-icon">📚</span>
+              <span class="palette-item-label">Bookshelf</span>
+            </div>
+            <div class="palette-item" data-type="plant" data-label="Plant / Acoustic Panel" data-w="0.45" data-h="0.45" data-color="#34d399">
+              <span class="palette-item-icon">🪴</span>
+              <span class="palette-item-label">Plant</span>
+            </div>
+            <div class="palette-item" data-type="window" data-label="Window" data-w="1.2" data-h="0.15" data-color="#06b6d4">
+              <span class="palette-item-icon">🪟</span>
+              <span class="palette-item-label">Window</span>
+            </div>
+          </div>
+
+          <div style="margin-top:1.25rem;">
+            <div class="palette-category-title">Selected Element</div>
+            <div style="display:flex; gap:0.5rem; margin-top:0.5rem;">
+              <button class="btn-secondary" id="btnRotateItem" style="flex:1;">🔄 Rotate</button>
+              <button class="btn-secondary" id="btnDeleteItem" style="color:var(--accent-rose);">🗑️ Delete</button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Canvas Container -->
+        <div class="canvas-wrapper">
+          <div class="canvas-toolbar">
+            <div class="toolbar-group">
+              <span style="font-size:0.82rem; font-weight:700; color:var(--text-muted);">DRAG TO POSITION • GRID 5CM SNAP</span>
+            </div>
+            <div class="toolbar-group">
+              <span class="badge badge-purple">2D Scale 1:100</span>
+            </div>
+          </div>
+          <canvas id="floorplanCanvas"></canvas>
+        </div>
+
+        <!-- Metrics & Inspector Sidebar -->
+        <aside class="floorplan-sidebar-right">
+          <div class="glass-card">
+            <h3 style="font-family:var(--font-heading); font-size:1.1rem; font-weight:700; margin-bottom:1rem;">Clearance Metrics</h3>
+
+            <div class="metric-box">
+              <div class="metric-header">
+                <span class="metric-title">Chair Pull-Out Zone</span>
+                <span class="status-indicator status-ok"></span>
+              </div>
+              <div class="metric-value" id="metricChairClearance">0.95 m</div>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Min recommended: 0.85m</div>
+            </div>
+
+            <div class="metric-box">
+              <div class="metric-header">
+                <span class="metric-title">Desk to Dog Bed</span>
+                <span class="status-indicator status-ok"></span>
+              </div>
+              <div class="metric-value" id="metricDogDistance">1.25 m</div>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Safe distance from hot PC exhaust</div>
+            </div>
+          </div>
+
+          <!-- Dog Zone Info Card -->
+          <div class="dog-zone-card">
+            <div class="dog-zone-title">
+              <span>🐶</span> Dog Nook Co-Working Rules
+            </div>
+            <ul style="font-size:0.8rem; color:var(--text-muted); padding-left:1.1rem; line-height:1.5;">
+              <li>Position bed out of main chair caster swivel arc.</li>
+              <li>Keep power strips elevated >35cm off the floor.</li>
+              <li>Ensure acoustic felt dampens keyboard clicking for dog rest.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: ERGONOMICS & WEBCAM STUDIO -->
+    <section class="tab-content" id="tab-ergonomics">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title"><span>👁️</span> Ergonomics & Webcam Framing Calculator</h2>
+          <p class="section-subtitle">Calculate monitor eye-height, viewing distance, webcam angle, and lighting framing.</p>
+        </div>
+      </div>
+
+      <div class="ergo-grid">
+        <div class="ergo-canvas-box">
+          <canvas id="ergoCanvas"></canvas>
+        </div>
+
+        <div class="ergo-controls glass-card">
+          <h3 style="font-family:var(--font-heading); font-size:1.1rem; font-weight:700;">Body & Desk Parameters</h3>
+
+          <div class="form-group">
+            <label class="form-label" for="inputUserHeight">
+              <span>Your Standing Height</span>
+              <span id="valUserHeight">178 cm</span>
+            </label>
+            <input type="range" class="form-range" id="inputUserHeight" min="150" max="205" value="178">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="inputDeskHeight">
+              <span>Desk Top Height</span>
+              <span id="valDeskHeight">72 cm</span>
+            </label>
+            <input type="range" class="form-range" id="inputDeskHeight" min="60" max="115" value="72">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="inputEyeDist">
+              <span>Viewing Distance</span>
+              <span id="valEyeDist">65 cm</span>
+            </label>
+            <input type="range" class="form-range" id="inputEyeDist" min="45" max="90" value="65">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="inputMonitorSize">
+              <span>Primary Display Size</span>
+              <span>Inches</span>
+            </label>
+            <select id="inputMonitorSize" style="background:#0f1117; border:1px solid var(--border-color); color:#fff; padding:0.5rem; border-radius:var(--radius-sm);">
+              <option value="27">27" Standard Widescreen</option>
+              <option value="32">32" 4K Monitor</option>
+              <option value="34" selected>34" Ultrawide Curved</option>
+              <option value="49">49" Super Ultrawide</option>
+            </select>
+          </div>
+
+          <!-- Calculated Results Card -->
+          <div class="result-card">
+            <div class="result-row">
+              <span style="color:var(--text-muted);">Eye Level Height:</span>
+              <span class="result-value" id="resEyeHeight">118 cm from floor</span>
+            </div>
+            <div class="result-row">
+              <span style="color:var(--text-muted);">Monitor Arm Height:</span>
+              <span class="result-value" id="resStandHeight">18 cm above desk</span>
+            </div>
+            <div class="result-row">
+              <span style="color:var(--text-muted);">Webcam Framing:</span>
+              <span class="result-value" id="resCameraAngle">Eye-Level (Tilt -2°)</span>
+            </div>
+            <div class="result-row">
+              <span style="color:var(--text-muted);">Dog Safe Cable Height:</span>
+              <span class="result-value" id="resDogSafety" style="color:var(--accent-emerald);">Elevated > 35 cm</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CABLE ROUTING BLUEPRINT -->
+    <section class="tab-content" id="tab-cables">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title"><span>🔌</span> Cable Management Blueprint & Dog Safety</h2>
+          <p class="section-subtitle">Systematic cable routing pipeline to eliminate floor clutter and dog hazards.</p>
+        </div>
+        <div>
+          <div style="font-size:0.82rem; font-weight:700; color:var(--text-muted); text-align:right;" id="cableProgressText">0 of 6 Completed</div>
+          <div style="width:200px; height:8px; background:rgba(255,255,255,0.1); border-radius:4px; overflow:hidden; margin-top:0.35rem;">
+            <div id="cableProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, var(--accent-primary), var(--accent-emerald)); transition:width 0.3s;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cable-grid">
+        <!-- Interactive Checklist -->
+        <div class="glass-card">
+          <h3 style="font-family:var(--font-heading); font-size:1.15rem; font-weight:700; margin-bottom:1rem;">Cable Cleanup Checklist</h3>
+          <div class="cable-checklist-container" id="cableChecklistContainer">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Routing Blueprint Visualizer -->
+        <div class="routing-diagram-card">
+          <h3 style="font-family:var(--font-heading); font-size:1.15rem; font-weight:700; margin-bottom:1.25rem;">Ideal 5-Zone Cable Path</h3>
+
+          <div class="pipeline-step">
+            <div class="pipeline-step-num">1</div>
+            <div>
+              <div style="font-weight:700;">Wall Outlet & Main Surge Strip</div>
+              <div style="font-size:0.8rem; color:var(--text-muted);">Mount heavy 12-outlet surge protector under desk frame, NOT on the floor.</div>
+            </div>
+          </div>
+
+          <div class="pipeline-step" style="border-left-color: var(--accent-primary);">
+            <div class="pipeline-step-num" style="background:rgba(168,85,247,0.2); color:var(--accent-primary);">2</div>
+            <div>
+              <div style="font-weight:700;">Under-Desk Raceway / Wire Mesh Basket</div>
+              <div style="font-size:0.8rem; color:var(--text-muted);">House heavy AC power bricks, dock power supply, and excess cable slack inside mesh.</div>
+            </div>
+          </div>
+
+          <div class="pipeline-step" style="border-left-color: var(--accent-emerald);">
+            <div class="pipeline-step-num" style="background:rgba(16,185,129,0.2); color:var(--accent-emerald);">3</div>
+            <div>
+              <div style="font-weight:700;">Monitor Arm Internal Channels</div>
+              <div style="font-size:0.8rem; color:var(--text-muted);">Run DisplayPort and monitor power up through arm channels down to the dock.</div>
+            </div>
+          </div>
+
+          <div class="pipeline-step" style="border-left-color: var(--accent-amber);">
+            <div class="pipeline-step-num" style="background:rgba(245,158,11,0.2); color:var(--accent-amber);">4</div>
+            <div>
+              <div style="font-weight:700;">Single Desk Umbilical Sleeve</div>
+              <div style="font-size:0.8rem; color:var(--text-muted);">Bundle main AC & Ethernet into 1 zipper sleeve running down desk leg.</div>
+            </div>
+          </div>
+
+          <div class="pipeline-step" style="border-left-color: var(--accent-rose);">
+            <div class="pipeline-step-num" style="background:rgba(244,63,94,0.2); color:var(--accent-rose);">5</div>
+            <div>
+              <div style="font-weight:700;">Dog Proofing Shield</div>
+              <div style="font-size:0.8rem; color:var(--text-muted);">Zero hanging loops below 40cm. Velcro clip all wires tightly against desk underside.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EQUIPMENT TRACKER -->
+    <section class="tab-content" id="tab-equipment">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title"><span>💻</span> Equipment & Power Draw Tracker</h2>
+          <p class="section-subtitle">Track hardware, budget, cable counts, and total wattage consumption.</p>
+        </div>
+        <div class="eq-header-actions">
+          <button class="btn-primary" id="btnAddEquipment"><span>➕</span> Add Gear</button>
+        </div>
+      </div>
+
+      <!-- Summary Cards -->
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:1.25rem; margin-bottom:1.5rem;">
+        <div class="glass-card" style="padding:1.25rem;">
+          <div style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">ESTIMATED TOTAL BUDGET</div>
+          <div style="font-family:var(--font-heading); font-size:1.8rem; font-weight:700; color:var(--accent-secondary);" id="summaryTotalCost">$1,128</div>
+        </div>
+        <div class="glass-card" style="padding:1.25rem;">
+          <div style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">PEAK POWER DRAW</div>
+          <div style="font-family:var(--font-heading); font-size:1.8rem; font-weight:700; color:var(--accent-amber);" id="summaryTotalPower">210 Watts</div>
+        </div>
+        <div class="glass-card" style="padding:1.25rem;">
+          <div style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">TOTAL CABLE CONNECTIONS</div>
+          <div style="font-family:var(--font-heading); font-size:1.8rem; font-weight:700; color:var(--accent-emerald);" id="summaryTotalCables">6 Cables</div>
+        </div>
+      </div>
+
+      <!-- Equipment Table -->
+      <div class="glass-card">
+        <div class="eq-table-wrapper">
+          <table class="eq-table">
+            <thead>
+              <tr>
+                <th>Hardware Item</th>
+                <th>Category</th>
+                <th>Mounting</th>
+                <th>Power Draw</th>
+                <th>Required Cables</th>
+                <th>Cost</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="eqTableBody">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MOOD BOARD -->
+    <section class="tab-content" id="tab-moodboard">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title"><span>🎨</span> Office Aesthetic & Material Mood Board</h2>
+          <p class="section-subtitle">Select your renovation color palette, wood finishes, and hardware aesthetics.</p>
+        </div>
+      </div>
+
+      <div class="mood-grid" id="moodboardContainer">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- TAB 6: BOOKS & GUIDES -->
+    <section class="tab-content" id="tab-books">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title"><span>📚</span> Key Books & Workspace Knowledge Base</h2>
+          <p class="section-subtitle">Essential reference guides on desk ergonomics, acoustics, cable management, and dog safety.</p>
+        </div>
+      </div>
+
+      <div class="books-grid" id="booksGridContainer">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: LOVABLE JSON EXPORT -->
+  <div class="modal-overlay" id="lovableModalOverlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">🚀 Export to Lovable & Supabase</h3>
+        <button class="modal-close" id="btnCloseLovableModal">&times;</button>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1rem;">
+        This package includes full state JSON and ready-to-run Supabase SQL table seed scripts for syncing with Lovable.
+      </p>
+      <textarea id="lovableJsonOutput" style="width:100%; height:240px; background:#0b0e14; border:1px solid var(--border-color); color:#a855f7; font-family:monospace; padding:0.85rem; border-radius:var(--radius-md); resize:none; margin-bottom:1.25rem;"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+        <button class="btn-primary" id="btnCopyLovableJson">Copy JSON Package</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ADD EQUIPMENT -->
+  <div class="modal-overlay" id="gearModalOverlay">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 class="modal-title">➕ Add New Hardware</h3>
+        <button class="modal-close" onclick="document.getElementById('gearModalOverlay').classList.remove('active')">&times;</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:1rem; margin-bottom:1.5rem;">
+        <div class="form-group">
+          <label class="form-label">Item Name</label>
+          <input type="text" id="gearInputName" placeholder="e.g. 4K Monitor Arm" style="background:#0b0e14; border:1px solid var(--border-color); color:#fff; padding:0.6rem; border-radius:var(--radius-sm);">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select id="gearInputCategory" style="background:#0b0e14; border:1px solid var(--border-color); color:#fff; padding:0.6rem; border-radius:var(--radius-sm);">
+              <option value="Display">Display</option>
+              <option value="Computing">Computing</option>
+              <option value="A/V & Lighting">A/V & Lighting</option>
+              <option value="Pet Comfort">Pet Comfort</option>
+              <option value="Cable Management">Cable Management</option>
+              <option value="Power">Power</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select id="gearInputStatus" style="background:#0b0e14; border:1px solid var(--border-color); color:#fff; padding:0.6rem; border-radius:var(--radius-sm);">
+              <option value="To Buy">To Buy</option>
+              <option value="Owned">Owned</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+          <div class="form-group">
+            <label class="form-label">Estimated Cost ($)</label>
+            <input type="number" id="gearInputCost" value="85" style="background:#0b0e14; border:1px solid var(--border-color); color:#fff; padding:0.6rem; border-radius:var(--radius-sm);">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Power Draw (Watts)</label>
+            <input type="number" id="gearInputPower" value="15" style="background:#0b0e14; border:1px solid var(--border-color); color:#fff; padding:0.6rem; border-radius:var(--radius-sm);">
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+        <button class="btn-primary" id="btnSaveModalGear">Save Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Footer -->
+  <footer class="app-footer">
+    <div>ZenSpace Dog-Friendly Office Planner • Built for Home Renovation</div>
+    <div class="footer-links">
+      <a href="#" class="footer-link">Documentation</a>
+      <a href="#" class="footer-link">Lovable Integration Guide</a>
+    </div>
+  </footer>
+
+  <!-- App Script (ES Module) -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
