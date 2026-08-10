@@ -1,9 +1,10 @@
 /* Cable Routing & Safety Checklist Manager */
 
 export class CableRouter {
-  constructor(checklistData, onUpdateCallback) {
+  constructor(checklistData, onUpdateCallback, stateManager) {
     this.checklist = checklistData || [];
     this.onUpdateCallback = onUpdateCallback;
+    this.state = stateManager;
     this.initUI();
   }
 
@@ -25,7 +26,7 @@ export class CableRouter {
       label.className = 'flex items-start gap-3 p-2.5 rounded-lg hover:bg-surface-bright/10 transition-colors cursor-pointer group border border-outline-variant/20';
       label.innerHTML = `
         <div class="relative flex items-center pt-0.5">
-          <input type="checkbox" ${item.completed ? 'checked' : ''} class="w-4 h-4 rounded border-outline-variant bg-surface text-primary focus:ring-primary focus:ring-offset-surface-dim transition-colors"/>
+          <input type="checkbox" ${item.completed ? 'checked' : ''} class="w-4 h-4 rounded border-outline-variant bg-surface text-primary focus:ring-primary focus:ring-offset-surface-dim transition-colors" aria-label="Toggle ${item.task}">
         </div>
         <div class="flex flex-col flex-1">
           <span class="font-body-md text-body-md text-on-surface ${item.completed ? 'line-through opacity-70' : ''}">${item.task}</span>
@@ -44,6 +45,11 @@ export class CableRouter {
 
       container.appendChild(label);
     });
+
+    // Update dashboard dog-proofing / cable progress if state exists
+    if (this.state) {
+      this.state.setCableChecklist(this.checklist);
+    }
   }
 
   getData() {

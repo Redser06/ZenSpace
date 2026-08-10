@@ -87,6 +87,33 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Modal Overlay Visibility */
+.modal-overlay {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.modal-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Mobile Navigation Drawer Visibility */
+aside.mobile-nav-visible {
+  display: flex !important;
+  position: fixed;
+  top: 4rem;
+  left: 0;
+  height: calc(100vh - 4rem);
+  z-index: 70;
+}
+
+/* Canvas drag surface should not select text */
+canvas {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 /* Custom Range Inputs */
 input[type=range] {
   -webkit-appearance: none; 

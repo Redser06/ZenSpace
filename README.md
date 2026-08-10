@@ -23,15 +23,17 @@ Setting up a productive home office during a house move or renovation comes with
 ## 🌟 Key Features & Built Modules
 
 ### 📐 1. Interactive 2D Floorplan & Clearance Editor
-- **Drag-and-Drop Workspace Planner**: Position your standing desk, ergonomic chair, entry doors, windows, bookshelf, acoustic panels, and dedicated **Dog Bed Nook**.
-- **Dynamic Room Dimension Sliders**: Adjust Room Width ($2.5\text{m} - 8.0\text{m}$) and Room Depth ($2.0\text{m} - 7.0\text{m}$) with real-time canvas scaling and room area calculation.
+- **Drag-and-Drop Workspace Planner**: Position your standing desk, ergonomic chair, entry doors, windows, and dedicated **Dog Bed Nook**.
+- **Dynamic Room Dimension Inputs**: Adjust Room Width ($2.5\text{m} - 10.0\text{m}$) and Room Depth ($2.0\text{m} - 10.0\text{m}$) with real-time canvas scaling.
 - **Architectural Wall-Snapping**: Fixtures (Doors 🚪 and Windows 🪟) automatically snap flush to walls when dragged near them, or via quick attachment buttons.
-- **Live Clearance Metrics**: Real-time monitoring of chair pull-out radius ($\ge 0.85\text{m}$) and safe distance from PC heat exhaust to your dog's bed.
+- **Item Rotation & Deletion**: Select an item and rotate it 90° or delete it from the properties drawer.
+- **Live Clearance Metrics**: Real-time monitoring of chair pull-out clearance ($\ge 0.85\text{m}$) and safe distance from desk/heat exhaust to your dog's bed.
 
 ### 👁️ 2. Studio Ergonomics & Camera Setup Guide
-- **Side-View Canvas Diagram**: Visualizes seated posture, $0^\circ$ eye-level sightline, monitor arm height elevation, and desk height.
-- **Webcam Framing Guide**: Video feed container with an interactive **Rule of Thirds** grid overlay for optimal camera alignment.
-- **Posture Checklist**: Step-by-step checklist ensuring screen top is at eye level, elbows are at $90^\circ$, and feet are flat.
+- **Side-View Canvas Diagram**: Visualizes seated posture, $0^\circ$ eye-level sightline, monitor arm height elevation, desk height, and dog bed nook.
+- **Rule of Thirds Framing Guide**: Static schematic overlay for optimal webcam alignment (does not access real webcam feed).
+- **Posture Checklist**: Step-by-step checklist ensuring screen top is at eye level, elbows are at $90^\circ$, and cables are shielded from pets.
+- **Inputs**: User height, desk height, viewing distance, and monitor size.
 
 ### 🔌 3. Cable Routing Blueprint & Dog-Proofing Checklist
 - **5-Zone Cable Pipeline**: Wall Outlet $\rightarrow$ Under-Desk Surge Strip $\rightarrow$ Wire Mesh Raceway $\rightarrow$ Monitor Arm Channels $\rightarrow$ Leg Umbilical.
@@ -41,13 +43,15 @@ Setting up a productive home office during a house move or renovation comes with
 ### 💻 4. Equipment & Power Draw Tracker
 - **Hardware Inventory**: Track displays, workstation computers, A/V gear, power strips, and ergonomic chairs.
 - **Power & Budget Bento Metrics**: Real-time tally of estimated total budget ($), peak wattage consumption (Watts), and required cable connections.
-- **Custom Hardware Modal**: Easily log new hardware items with custom pricing, wattage, mounting type, and procurement status.
+- **Custom Hardware Modal**: Log new hardware items with custom pricing, wattage, mounting type, cables needed, and procurement status.
 
-### 🎨 5. Office Aesthetic Mood Board
-- Curated color palettes and material swatches (American Walnut, Nordic White Oak, Stealth Matte Black, Anodized Metal).
+### 🚀 5. Lovable & Supabase Integration Export
+- **One-Click JSON Package Generator**: Click **"Export to Lovable"** in the top header to copy a JSON payload containing full project state and Supabase SQL migration seed scripts for database tables (`projects`, `equipment`, `floorplan_items`, `cable_checklist`, `ergonomics_profiles`).
 
-### 🚀 6. Lovable & Supabase Integration Export
-- **One-Click JSON Package Generator**: Click **"Export to Lovable"** in the top header to copy a JSON payload containing full project state and Supabase SQL migration seed scripts for database tables (`projects`, `equipment`, `floorplan_items`).
+### ⚠️ Features Not Currently Implemented
+- **Office Aesthetic Mood Board**: Theme JSON data exists in `data/presets.json`, but there is no dedicated UI tab or theme-application flow.
+- **Key Books & Reference Library**: The curated books data was previously unused and has been removed from this release.
+- **Live Webcam Feed**: The camera framing guide is a static schematic only; it does not request or display your real webcam.
 
 ---
 
@@ -57,17 +61,21 @@ Setting up a productive home office during a house move or renovation comes with
 zen-office-planner/
 ├── index.html                  # Main SPA HTML structure with Tailwind CSS design system
 ├── css/
-│   └── main.css                # Glassmorphic UI design tokens, grid patterns, custom sliders
+│   └── main.css                # Glassmorphic UI utilities, grid patterns, custom sliders, modal/scroll styles
 ├── js/
 │   ├── app.js                  # Main controller, navigation tab switcher, state orchestration
-│   ├── floorplan.js            # HTML5 Canvas 2D floorplan editor engine with wall-snapping
+│   ├── state.js                # Single-source-of-truth state manager (equipment, floorplan, cables, ergonomics, theme)
+│   ├── floorplan.js            # HTML5 Canvas 2D floorplan editor engine with rotation, wall-snapping, touch
 │   ├── ergonomics.js           # Ergonomics side-view visualizer & camera framing calculator
 │   ├── cable-router.js         # Cable routing checklist & dog safety shielding manager
 │   ├── equipment.js            # Equipment tracker grid cards & budget/wattage calculator
 │   └── storage.js              # LocalStorage persistence & Lovable/Supabase schema exporter
-└── data/
-    ├── presets.json            # Default themes, default hardware inventory, cable checklist
-    └── books.json              # Curated knowledge base books & resource guides
+├── data/
+│   └── presets.json            # Default themes, default hardware inventory, cable checklist
+├── package.json                # Vite dev server + Vitest test scripts
+├── vite.config.js              # Vite configuration with happy-dom test environment
+├── VERSION                     # Current release version
+└── CHANGELOG.md                # Release history
 ```
 
 ---
@@ -75,8 +83,8 @@ zen-office-planner/
 ## 🚀 Getting Started & How to Run
 
 ### Prerequisites
+- Node.js 18+ (recommended).
 - Any standard web browser (Chrome, Safari, Firefox, Edge).
-- Python 3 or Node.js (optional, for running a local server).
 
 ### 1. Clone the Repository
 ```bash
@@ -84,21 +92,24 @@ git clone https://github.com/Redser06/ZenSpace.git
 cd ZenSpace
 ```
 
-### 2. Run Locally
-
-#### Option A: Using Python (Recommended)
+### 2. Install Dependencies
 ```bash
-python3 -m http.server 8000
-```
-Open your browser and navigate to: **`http://localhost:8000`**
-
-#### Option B: Using Node / npx
-```bash
-npx serve .
+npm install
 ```
 
-#### Option C: Directly Open `index.html`
-Double click `index.html` to open directly in your web browser.
+### 3. Run the Dev Server
+```bash
+npm run dev
+```
+Open your browser and navigate to: **`http://localhost:3000`**
+
+### 4. Run Tests
+```bash
+npm test
+```
+
+### 5. Static Preview (no build step)
+You can also open `index.html` directly in a browser, but some browsers block ES module `fetch()` from `file://` URLs. The app falls back to default presets if `data/presets.json` cannot be loaded.
 
 ---
 
@@ -108,6 +119,7 @@ Double click `index.html` to open directly in your web browser.
 2. Select **"Import from GitHub"**.
 3. Connect your GitHub account and select repository: `Redser06/ZenSpace`.
 4. In the running application header, click **"Export to Lovable"** to generate the Supabase SQL database seed script for backend functions.
+5. **Important**: The exported SQL contains authenticated-user-only RLS policy stubs. Tighten the policies (e.g., add `owner_id` checks) before production deployment.
 
 ---
 

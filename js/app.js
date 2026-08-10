@@ -1,6 +1,7 @@
 /* ZenSpace App Main Controller */
 
 import { StorageManager } from './storage.js';
+import { ZenSpaceState } from './state.js';
 import { FloorplanEditor } from './floorplan.js';
 import { ErgonomicsCalculator } from './ergonomics.js';
 import { CableRouter } from './cable-router.js';
@@ -8,7 +9,7 @@ import { EquipmentTracker } from './equipment.js';
 
 class ZenSpaceApp {
   constructor() {
-    this.state = null;
+    this.stateManager = null;
     this.floorplan = null;
     this.ergonomics = null;
     this.cableRouter = null;
@@ -16,21 +17,42 @@ class ZenSpaceApp {
   }
 
   async init() {
-    // 1. Fetch JSON Presets
-    const presetsRes = await fetch('./data/presets.json');
-    const presets = await presetsRes.json();
+    // 1. Fetch JSON Presets with fallback
+    let presets = {};
+    try {
+      const presetsRes = await fetch('./data/presets.json');
+      if (presetsRes.ok) {
+        presets = await presetsRes.json();
+      } else {
+        console.warn('presets.json returned status', presetsRes.status);
+      }
+    } catch (err) {
+      console.warn('Failed to load presets.json; using fallback defaults.', err);
+    }
+
+    const defaultEquipment = presets.defaultEquipment || [];
+    const defaultCableChecklist = presets.cableChecklist || [];
 
     // 2. Load LocalStorage or Default State
     const savedData = StorageManager.loadData();
-    this.state = savedData || {
+    const migrated = ZenSpaceState.migrate(savedData || {
       theme: 'walnut-minimalist',
-      equipment: presets.defaultEquipment,
-      cableChecklist: presets.cableChecklist,
-      floorplan: { roomWidth: 3.8, roomHeight: 3.2 }
-    };
+      equipment: defaultEquipment,
+      cableChecklist: defaultCableChecklist,
+      floorplan: { roomWidth: 3.8, roomHeight: 3.2 },
+      ergonomicsProfile: { userHeightCm: 178, deskHeightCm: 72, eyeDistanceCm: 65, monitorSize: 34 }
+    });
+
+    this.stateManager = new ZenSpaceState(migrated);
+    this.stateManager.subscribe((state) => {
+      StorageManager.saveData(state);
+      this.updateDashboard(state);
+    });
 
     // 3. Init Navigation & Tabs
     this.bindTabs();
+    this.bindHeaderActions();
+    this.bindMobileNavToggle();
 
     // 4. Init Sub-Modules
     this.initFloorplan();
@@ -41,7 +63,10 @@ class ZenSpaceApp {
     // 5. Bind Header & Lovable Export Actions
     this.bindExportModal();
 
-    console.log('ZenSpace 2.4 Pro Studio Application Ready!');
+    // Initial dashboard render
+    this.updateDashboard(this.stateManager.getState());
+
+    console.log('ZenSpace 2.5 Pro Studio Application Ready!');
   }
 
   bindTabs() {
@@ -49,32 +74,29 @@ class ZenSpaceApp {
     const mobileTabs = document.querySelectorAll('.mobile-nav-item[data-tab]');
     const contents = document.querySelectorAll('.tab-content');
 
+    if (!desktopTabs.length && !mobileTabs.length) return;
+
     const switchTab = (target) => {
       // Update Desktop Nav Active States
       desktopTabs.forEach(t => {
-        if (t.getAttribute('data-tab') === target) {
-          t.className = "nav-item active flex items-center gap-md px-md py-sm rounded-lg bg-primary-container text-on-primary-container transition-all duration-200 w-full text-left";
-        } else {
-          t.className = "nav-item flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-all duration-200 w-full text-left";
-        }
+        const isActive = t.getAttribute('data-tab') === target;
+        t.classList.toggle('active', isActive);
+        t.setAttribute('aria-selected', isActive ? 'true' : 'false');
       });
 
       // Update Mobile Nav Active States
       mobileTabs.forEach(t => {
-        if (t.getAttribute('data-tab') === target) {
-          t.className = "mobile-nav-item active flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-xl px-xs py-1 scale-95 transition-all duration-300";
-        } else {
-          t.className = "mobile-nav-item flex flex-col items-center justify-center text-on-surface-variant opacity-70 hover:opacity-100 scale-95 transition-all duration-300";
-        }
+        const isActive = t.getAttribute('data-tab') === target;
+        t.classList.toggle('active', isActive);
+        t.setAttribute('aria-selected', isActive ? 'true' : 'false');
       });
 
       // Toggle Active Tab Content Section
       contents.forEach(c => {
-        if (c.id === `tab-${target}`) {
-          c.classList.add('active');
-        } else {
-          c.classList.remove('active');
-        }
+        const isActive = c.id === `tab-${target}`;
+        c.classList.toggle('active', isActive);
+        if (isActive) c.setAttribute('aria-hidden', 'false');
+        else c.setAttribute('aria-hidden', 'true');
       });
 
       // Re-render Canvases when visible
@@ -91,15 +113,66 @@ class ZenSpaceApp {
     };
 
     desktopTabs.forEach(tab => {
+      tab.setAttribute('role', 'tab');
       tab.addEventListener('click', () => switchTab(tab.getAttribute('data-tab')));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          switchTab(tab.getAttribute('data-tab'));
+        }
+      });
     });
 
     mobileTabs.forEach(tab => {
+      tab.setAttribute('role', 'tab');
       tab.addEventListener('click', () => switchTab(tab.getAttribute('data-tab')));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          switchTab(tab.getAttribute('data-tab'));
+        }
+      });
     });
   }
 
+  bindHeaderActions() {
+    const newProjectBtn = document.getElementById('btnDashNewProject');
+    if (newProjectBtn) {
+      newProjectBtn.addEventListener('click', () => this.resetProject());
+    }
+
+    const settingsBtn = document.getElementById('btnSettingsHeader');
+    if (settingsBtn) {
+      settingsBtn.addEventListener('click', () => {
+        const confirmed = window.confirm('Settings panel is a future enhancement. Reset all app data to defaults?');
+        if (confirmed) this.resetProject();
+      });
+    }
+  }
+
+  bindMobileNavToggle() {
+    const toggleBtn = document.getElementById('btnToggleNav');
+    const aside = document.querySelector('aside');
+    if (!toggleBtn || !aside) return;
+
+    toggleBtn.addEventListener('click', () => {
+      aside.classList.toggle('mobile-nav-visible');
+    });
+  }
+
+  resetProject() {
+    if (this.floorplan) this.floorplan.items = [];
+    this.stateManager = new ZenSpaceState({});
+    this.stateManager.subscribe((state) => {
+      StorageManager.saveData(state);
+      this.updateDashboard(state);
+    });
+    StorageManager.saveData(this.stateManager.getState());
+    window.location.reload();
+  }
+
   initFloorplan() {
+    const initialFloorplan = this.stateManager.getFloorplan();
     this.floorplan = new FloorplanEditor('floorplanCanvas', (metrics, items) => {
       const chairEl = document.getElementById('metricChairClearance');
       const dogEl = document.getElementById('metricDogDistance');
@@ -107,29 +180,34 @@ class ZenSpaceApp {
       if (chairEl) chairEl.textContent = `${metrics.chairClearance} m`;
       if (dogEl) dogEl.textContent = `${metrics.dogDistance} m`;
 
-      this.state.floorplan = this.floorplan.getData();
-      this.persist();
-    });
+      // Color-code clearance values
+      if (chairEl) chairEl.className = `font-body-sm font-semibold ${metrics.chairClearanceOk ? 'text-secondary' : 'text-error'}`;
+      if (dogEl) dogEl.className = `font-body-sm font-semibold ${metrics.dogDistanceOk ? 'text-emerald-400' : 'text-error'}`;
+
+      this.stateManager.setFloorplan(this.floorplan.getData());
+    }, initialFloorplan.items || []);
 
     // Room dimension inputs
     const widthInput = document.getElementById('inputRoomWidth');
     const heightInput = document.getElementById('inputRoomHeight');
 
-    if (this.state.floorplan) {
-      if (widthInput) widthInput.value = this.state.floorplan.roomWidth || 3.8;
-      if (heightInput) heightInput.value = this.state.floorplan.roomHeight || 3.2;
-      this.floorplan.setRoomDimensions(widthInput ? widthInput.value : 3.8, heightInput ? heightInput.value : 3.2);
-    }
+    const savedFloorplan = this.stateManager.getFloorplan();
+    if (widthInput) widthInput.value = savedFloorplan.roomWidth || 3.8;
+    if (heightInput) heightInput.value = savedFloorplan.roomHeight || 3.2;
+    this.floorplan.setRoomDimensions(
+      widthInput ? widthInput.value : 3.8,
+      heightInput ? heightInput.value : 3.2
+    );
 
     if (widthInput) {
-      widthInput.addEventListener('input', (e) => {
-        this.floorplan.setRoomDimensions(e.target.value, heightInput ? heightInput.value : 3.2);
+      widthInput.addEventListener('input', () => {
+        this.floorplan.setRoomDimensions(widthInput.value, heightInput ? heightInput.value : 3.2);
       });
     }
 
     if (heightInput) {
-      heightInput.addEventListener('input', (e) => {
-        this.floorplan.setRoomDimensions(widthInput ? widthInput.value : 3.8, e.target.value);
+      heightInput.addEventListener('input', () => {
+        this.floorplan.setRoomDimensions(widthInput ? widthInput.value : 3.8, heightInput.value);
       });
     }
 
@@ -158,21 +236,53 @@ class ZenSpaceApp {
   }
 
   initErgonomics() {
-    this.ergonomics = new ErgonomicsCalculator('ergoContainer');
+    const initialProfile = this.stateManager.getErgonomicsProfile();
+    this.ergonomics = new ErgonomicsCalculator('ergoContainer', initialProfile);
+
+    // Sync inputs with saved values
+    const heightInput = document.getElementById('inputUserHeight');
+    const deskInput = document.getElementById('inputDeskHeight');
+    const distInput = document.getElementById('inputEyeDist');
+    const sizeInput = document.getElementById('inputMonitorSize');
+
+    if (heightInput) heightInput.value = initialProfile.userHeightCm;
+    if (deskInput) deskInput.value = initialProfile.deskHeightCm;
+    if (distInput) distInput.value = initialProfile.eyeDistanceCm;
+    if (sizeInput) sizeInput.value = initialProfile.monitorSize;
+
+    // Update state when ergonomics values change
+    const observer = () => {
+      this.stateManager.setErgonomicsProfile(this.ergonomics.getData());
+    };
+
+    [heightInput, deskInput, distInput, sizeInput].forEach(input => {
+      if (input) input.addEventListener('change', observer);
+    });
+
+    // Calibrate button saves current ergonomics profile
+    document.getElementById('btnCalibrateErgo')?.addEventListener('click', () => {
+      this.stateManager.setErgonomicsProfile(this.ergonomics.getData());
+    });
   }
 
   initCableRouter() {
-    this.cableRouter = new CableRouter(this.state.cableChecklist, (updatedList) => {
-      this.state.cableChecklist = updatedList;
-      this.persist();
-    });
+    this.cableRouter = new CableRouter(
+      this.stateManager.getCableChecklist(),
+      (updatedList) => {
+        this.stateManager.setCableChecklist(updatedList);
+      },
+      this.stateManager
+    );
   }
 
   initEquipment() {
-    this.equipmentTracker = new EquipmentTracker(this.state.equipment, (updatedEq) => {
-      this.state.equipment = updatedEq;
-      this.persist();
-    });
+    this.equipmentTracker = new EquipmentTracker(
+      this.stateManager.getEquipment(),
+      (updatedEq) => {
+        this.stateManager.setEquipment(updatedEq);
+      },
+      this.stateManager
+    );
   }
 
   bindExportModal() {
@@ -184,30 +294,58 @@ class ZenSpaceApp {
 
     if (exportBtn) {
       exportBtn.addEventListener('click', () => {
-        this.state.floorplan = this.floorplan.getData();
-        this.state.ergonomics = this.ergonomics.getData();
-        const exportJson = StorageManager.exportLovableSchema(this.state);
-        jsonOutput.value = exportJson;
-        modal.classList.add('active');
+        this.stateManager.setFloorplan(this.floorplan.getData());
+        this.stateManager.setErgonomicsProfile(this.ergonomics.getData());
+        const state = this.stateManager.getState();
+        const exportJson = StorageManager.exportLovableSchema(state);
+        if (jsonOutput) jsonOutput.value = exportJson;
+        if (modal) modal.classList.add('active');
       });
     }
 
     if (closeBtn) {
-      closeBtn.addEventListener('click', () => modal.classList.remove('active'));
+      closeBtn.addEventListener('click', () => {
+        if (modal) modal.classList.remove('active');
+      });
     }
 
-    if (copyBtn) {
-      copyBtn.addEventListener('click', () => {
+    if (copyBtn && jsonOutput) {
+      copyBtn.addEventListener('click', async () => {
         jsonOutput.select();
-        navigator.clipboard.writeText(jsonOutput.value);
-        copyBtn.textContent = 'Copied to Clipboard!';
+        try {
+          await navigator.clipboard.writeText(jsonOutput.value);
+          copyBtn.textContent = 'Copied to Clipboard!';
+        } catch (err) {
+          // Fallback for insecure contexts
+          const ok = document.execCommand('copy');
+          copyBtn.textContent = ok ? 'Copied to Clipboard!' : 'Copy Failed';
+          console.warn('Clipboard write failed; used fallback.', err);
+        }
         setTimeout(() => copyBtn.textContent = 'Copy JSON Package', 2000);
       });
     }
   }
 
-  persist() {
-    StorageManager.saveData(this.state);
+  updateDashboard(state) {
+    const metrics = this.stateManager.getDashboardMetrics();
+
+    const ergoScoreEl = document.getElementById('dashErgoScore');
+    if (ergoScoreEl) {
+      ergoScoreEl.textContent = `${metrics.ergoScore}%`;
+      const bar = ergoScoreEl.closest('.glass-panel')?.querySelector('.bg-secondary');
+      if (bar) bar.style.width = `${metrics.ergoScore}%`;
+    }
+
+    const deviceCountEl = document.getElementById('dashDeviceCount');
+    if (deviceCountEl) deviceCountEl.textContent = metrics.deviceCount;
+
+    const roomDimEl = document.getElementById('dashRoomDimensions');
+    if (roomDimEl) roomDimEl.textContent = `${state.floorplan.roomWidth.toFixed(1)}m × ${state.floorplan.roomHeight.toFixed(1)}m`;
+
+    const roomAreaEl = document.getElementById('dashRoomArea');
+    if (roomAreaEl) roomAreaEl.textContent = `${metrics.roomArea} m²`;
+
+    // Inventory summaries are already updated by EquipmentTracker
   }
 }
 

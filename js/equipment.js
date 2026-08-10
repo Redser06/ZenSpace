@@ -1,9 +1,10 @@
 /* Equipment Tracker & Power Budget Module */
 
 export class EquipmentTracker {
-  constructor(initialEquipment, onUpdateCallback) {
+  constructor(initialEquipment, onUpdateCallback, stateManager) {
     this.equipment = initialEquipment || [];
     this.onUpdateCallback = onUpdateCallback;
+    this.state = stateManager;
     this.initUI();
   }
 
@@ -21,6 +22,12 @@ export class EquipmentTracker {
     const modalSaveBtn = document.getElementById('btnSaveModalGear');
     if (modalSaveBtn) {
       modalSaveBtn.addEventListener('click', () => this.saveModalGear());
+    }
+
+    // Modal close buttons
+    const modalCloseBtn = document.getElementById('btnCloseGearModal');
+    if (modalCloseBtn) {
+      modalCloseBtn.addEventListener('click', () => this.hideAddModal());
     }
   }
 
@@ -41,6 +48,10 @@ export class EquipmentTracker {
 
       const article = document.createElement('article');
       article.className = 'glass-panel rounded-xl overflow-hidden glow-hover transition-all duration-300 group flex flex-col p-md';
+      const costFormatted = Number(item.cost || 0).toLocaleString(undefined, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      });
       article.innerHTML = `
         <div class="flex justify-between items-start mb-2">
           <div>
@@ -50,7 +61,7 @@ export class EquipmentTracker {
             </div>
             <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">${item.category} • ${item.mount || 'Desktop'}</p>
           </div>
-          <span class="font-metric-display text-metric-display text-primary">$${item.cost}</span>
+          <span class="font-metric-display text-metric-display text-primary">$${costFormatted}</span>
         </div>
 
         <div class="mt-4 pt-sm border-t border-outline-variant/20 flex justify-between items-center">
@@ -63,7 +74,7 @@ export class EquipmentTracker {
             </div>
           </div>
 
-          <button class="btn-delete-gear p-1 text-outline hover:text-error transition-colors" data-id="${item.id}" title="Delete Item">
+          <button class="btn-delete-gear p-1 text-outline hover:text-error transition-colors" data-id="${item.id}" aria-label="Delete ${item.name}" title="Delete Item">
             <span class="material-symbols-outlined text-[18px]">delete</span>
           </button>
         </div>
@@ -82,11 +93,14 @@ export class EquipmentTracker {
       <h4 class="font-headline-sm text-headline-sm text-on-surface-variant group-hover:text-on-surface transition-colors text-sm">Log New Equipment</h4>
     `;
     addCard.addEventListener('click', () => this.showAddModal());
+    addCard.setAttribute('role', 'button');
+    addCard.setAttribute('aria-label', 'Add new equipment');
     container.appendChild(addCard);
 
     // Delete button bindings
     container.querySelectorAll('.btn-delete-gear').forEach(btn => {
       btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         const id = btn.getAttribute('data-id');
         this.deleteGear(id);
       });
@@ -126,6 +140,9 @@ export class EquipmentTracker {
     const cost = parseFloat(document.getElementById('gearInputCost')?.value) || 0;
     const power = parseInt(document.getElementById('gearInputPower')?.value) || 0;
     const status = document.getElementById('gearInputStatus')?.value || 'To Buy';
+    const mount = document.getElementById('gearInputMount')?.value || 'Desktop';
+    const cablesRaw = document.getElementById('gearInputCables')?.value || 'Power Cable';
+    const cablesNeeded = cablesRaw.split(',').map(s => s.trim()).filter(Boolean);
 
     const newItem = {
       id: `eq-${Date.now()}`,
@@ -133,14 +150,19 @@ export class EquipmentTracker {
       category,
       cost,
       powerDraw: power,
-      mount: 'Desk / Arm',
+      mount,
       status,
-      cablesNeeded: ["Power Cable"]
+      cablesNeeded: cablesNeeded.length > 0 ? cablesNeeded : ['Power Cable']
     };
 
     this.equipment.push(newItem);
     this.renderCards();
     this.hideAddModal();
+
+    // Reset form inputs
+    const nameInput = document.getElementById('gearInputName');
+    if (nameInput) nameInput.value = '';
+
     if (this.onUpdateCallback) this.onUpdateCallback(this.equipment);
   }
 
