@@ -113,13 +113,27 @@ You can also open `index.html` directly in a browser, but some browsers block ES
 
 ---
 
-## 🚀 Exporting & Handing Over to Lovable
+## 🚀 The Lovable Rebuild
 
-1. Open **[Lovable.dev](https://lovable.dev)**.
-2. Select **"Import from GitHub"**.
-3. Connect your GitHub account and select repository: `Redser06/ZenSpace`.
-4. In the running application header, click **"Export to Lovable"** to generate the Supabase SQL database seed script for backend functions.
-5. **Important**: The exported SQL contains authenticated-user-only RLS policy stubs. Tighten the policies (e.g., add `owner_id` checks) before production deployment.
+This repository is the **vanilla-JS prototype**. The production app is being rebuilt on Lovable as a
+full-stack TanStack Start + TypeScript + Tailwind + shadcn/ui application with Supabase Auth and
+persistence:
+
+- **Editor**: https://lovable.dev/projects/4699c6c4-046d-47a9-b75a-df2afb5e95df
+- **Live preview**: https://id-preview--4699c6c4-046d-47a9-b75a-df2afb5e95df.lovable.app
+
+The rebuild carries over the design tokens, the three theme presets, the seed equipment inventory,
+and the cable checklist from this repo, and adds email/password + Google OAuth sign-in, protected
+routes, and per-user projects.
+
+### ⚠️ On the `Export to Lovable` button
+
+The in-app **"Export to Lovable"** button (`js/storage.js`) emits a Supabase SQL seed whose RLS
+policies are **permissive stubs** — every policy is `USING (true)` for any authenticated user, which
+would let any signed-in user read and write every other user's data. That SQL was **not** used for
+the Lovable rebuild; the live schema uses real owner-scoped policies (`owner_id = auth.uid()`, with
+child tables authorising through their parent project). Treat the exported SQL as a shape reference
+only, and tighten the policies before running it anywhere.
 
 ---
 
